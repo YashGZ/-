@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import gsap from "gsap";
+import { createHyacinthKit } from "./createHyacinth";
+import { disposeObjects, facetedStar, makeRibbonLoop, sculptSurface } from "./scenicMaterials";
 
 function getBouquetSlot(index) {
   if (index === 0) {
@@ -21,60 +23,15 @@ function getBouquetSlot(index) {
   };
 }
 
-/**
- * Builds a signature Hyacinth flower spike (Blue or White) with dense spiral florets.
- */
-function buildHyacinthHead(head, isBlue) {
-  const palette = isBlue
-    ? ["#6cb8ff", "#8ccbff", "#a8dcff"]
-    : ["#ffffff", "#eef7ff", "#dceeff"];
-
-  const floretGeom = new THREE.SphereGeometry(0.048, 8, 8);
-  const centerMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(isBlue ? "#dff0ff" : "#f4d58d"),
-    roughness: 0.35,
-  });
-
-  // Central green spike tip
-  const spike = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.015, 0.026, 0.54, 8),
-    new THREE.MeshStandardMaterial({ color: "#5f9870", roughness: 0.6 })
-  );
-  spike.position.y = 0.22;
-  head.add(spike);
-
-  // 22 spiral star-shaped floret clusters along the spike
-  for (let i = 0; i < 22; i++) {
-    const t = i / 21;
-    const angle = i * 2.39996;
-    const radius = 0.085 * (1 - t * 0.45) + 0.028;
-    const y = -0.02 + t * 0.46;
-
-    const floret = new THREE.Group();
-    floret.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
-
-    const mat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(palette[i % palette.length]),
-      emissive: new THREE.Color(isBlue ? "#2d68a8" : "#93c5fd"),
-      emissiveIntensity: isBlue ? 0.16 : 0.1,
-      roughness: 0.32,
-    });
-
-    for (let p = 0; p < 4; p++) {
-      const pa = (p / 4) * Math.PI * 2;
-      const pet = new THREE.Mesh(floretGeom, mat);
-      pet.scale.set(0.85, 0.55, 1.25);
-      pet.position.set(Math.cos(pa) * 0.028, 0, Math.sin(pa) * 0.028);
-      floret.add(pet);
-    }
-
-    const core = new THREE.Mesh(new THREE.SphereGeometry(0.02, 6, 6), centerMat);
-    floret.add(core);
-    head.add(floret);
-  }
-}
-
 function createFlowerMesh(type) {
+  if (type === "blueHyacinth" || type === "whiteHyacinth") {
+    const { plant, crown } = createHyacinthKit(false)(type === "blueHyacinth");
+    plant.scale.setScalar(1.17);
+    const flowerRoot = new THREE.Group();
+    flowerRoot.add(plant);
+    return { flowerRoot, head: crown };
+  }
+
   const flowerRoot = new THREE.Group();
 
   const stemMat = new THREE.MeshStandardMaterial({
@@ -89,16 +46,18 @@ function createFlowerMesh(type) {
   });
 
   const stemHeight = 1.65;
-  const stem = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.024, 0.03, stemHeight, 10),
-    stemMat
+  const stemLine = new THREE.CubicBezierCurve3(
+    new THREE.Vector3(0, 0, 0), new THREE.Vector3(-0.095, 0.66, 0.11),
+    new THREE.Vector3(0.09, 1.03, -0.08), new THREE.Vector3(0, stemHeight, 0)
   );
-  stem.position.y = stemHeight / 2;
+  const stem = new THREE.Mesh(new THREE.TubeGeometry(stemLine, 20, 0.019, 7, false), stemMat);
   flowerRoot.add(stem);
 
-  const leafGeom = new THREE.SphereGeometry(0.11, 10, 8);
-  leafGeom.scale(0.45, 1.55, 0.18);
-
+  const leafGeom = sculptSurface(15, 9, (u, v) => {
+    const across = 2 * v - 1;
+    const width = Math.sin(Math.PI * u) ** 0.85 * 0.115;
+    return [across * width, u * 0.42, u ** 2 * 0.14 + across ** 2 * width * 0.31];
+  });
   const leaf1 = new THREE.Mesh(leafGeom, leafMat);
   leaf1.position.set(0.08, stemHeight * 0.58, 0.02);
   leaf1.rotation.set(0.2, 0.3, -0.72);
@@ -113,11 +72,7 @@ function createFlowerMesh(type) {
   head.position.y = stemHeight;
   flowerRoot.add(head);
 
-  if (type === "blueHyacinth") {
-    buildHyacinthHead(head, true);
-  } else if (type === "whiteHyacinth") {
-    buildHyacinthHead(head, false);
-  } else if (type === "rose") {
+  if (type === "rose") {
     const innerMat = new THREE.MeshStandardMaterial({
       color: new THREE.Color("#e87a9e"),
       roughness: 0.42,
@@ -308,17 +263,48 @@ export function createBouquet() {
     new THREE.Vector2(0.56, 0.58),
   ];
 
-  const vaseMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color("#dbeafe"),
-    roughness: 0.18,
-    metalness: 0.16,
-    transparent: true,
-    opacity: 0.74,
-    side: THREE.DoubleSide,
+  const vaseMat = new THREE.MeshPhysicalMaterial({
+    color: "#a5c1e5", roughness: 0.31, metalness: 0.07,
+    clearcoat: 0.66, clearcoatRoughness: 0.24,
   });
 
-  const vaseMesh = new THREE.Mesh(new THREE.LatheGeometry(vasePoints, 36), vaseMat);
+  const profile = new THREE.SplineCurve(vasePoints).getPoints(32);
+  const vaseGeometry = new THREE.LatheGeometry(profile, 72);
+  const position = vaseGeometry.attributes.position;
+  for (let i = 0; i < position.count; i++) {
+    const angle = Math.atan2(position.getZ(i), position.getX(i));
+    const flute = 1 + Math.cos(angle * 18) * 0.032;
+    position.setX(i, position.getX(i) * flute);
+    position.setZ(i, position.getZ(i) * flute);
+  }
+  vaseGeometry.computeVertexNormals();
+  const vaseMesh = new THREE.Mesh(vaseGeometry, vaseMat);
   root.add(vaseMesh);
+
+  const wrapping = new THREE.Group();
+  const tissue = new THREE.MeshPhysicalMaterial({
+    color: "#eee7fb", side: THREE.DoubleSide, roughness: 0.77,
+    sheen: 0.33, sheenColor: new THREE.Color("#fff5fa"),
+  });
+  const tissueBlue = tissue.clone();
+  tissueBlue.color.set("#b6caeb");
+  for (let i = 0; i < 9; i++) {
+    const paper = new THREE.Mesh(sculptSurface(18, 9, (u, v) => {
+      const t = (v - 0.5) * (0.56 + u * 0.49);
+      const radius = 0.57 + u * 0.30 - Math.sin(u * 3.4) * 0.10;
+      const fold = 0.027 * Math.sin(v * Math.PI * 3) * u;
+      const tall = i === 0 || i === 8 ? 0.59 : 0.39 + (i % 3) * 0.07;
+      return [
+        Math.sin(t) * (radius + fold),
+        0.31 + u * (tall + Math.cos(v * 4.1) * 0.16) - u * u * 0.07,
+        Math.cos(t) * (radius + fold),
+      ];
+    }), i % 3 ? tissue : tissueBlue);
+    paper.rotation.y = 0.67 + (i / 8) * (Math.PI * 2 - 1.34);
+    wrapping.add(paper);
+  }
+  wrapping.scale.setScalar(0.001);
+  root.add(wrapping);
 
   const silverMat = new THREE.MeshStandardMaterial({
     color: new THREE.Color("#f1f5f9"),
@@ -354,18 +340,13 @@ export function createBouquet() {
   const bow = new THREE.Group();
   bow.position.set(0, 0, 0.5);
 
-  const bowLoopGeom = new THREE.TorusGeometry(0.16, 0.042, 10, 24);
-  const leftLoop = new THREE.Mesh(bowLoopGeom, ribbonMat);
-  leftLoop.position.set(-0.14, 0.02, 0);
-  leftLoop.rotation.set(0.25, 0.4, 0.35);
-  leftLoop.scale.set(1.2, 0.75, 0.7);
-  bow.add(leftLoop);
-
-  const rightLoop = new THREE.Mesh(bowLoopGeom, ribbonMat);
-  rightLoop.position.set(0.14, 0.02, 0);
-  rightLoop.rotation.set(0.25, -0.4, -0.35);
-  rightLoop.scale.set(1.2, 0.75, 0.7);
-  bow.add(rightLoop);
+  ribbonMat.side = THREE.DoubleSide;
+  for (const side of [-1, 1]) {
+    const loop = new THREE.Mesh(makeRibbonLoop(0.27, 0.11, 0.105, side), ribbonMat);
+    loop.rotation.x = -1.36;
+    loop.rotation.z = -0.09;
+    bow.add(loop);
+  }
 
   const bowKnot = new THREE.Mesh(
     new THREE.SphereGeometry(0.075, 12, 12),
@@ -386,10 +367,10 @@ export function createBouquet() {
 
   // Special silver star charm unlocked from Hyacinth Garden
   const silverCharm = new THREE.Mesh(
-    new THREE.OctahedronGeometry(0.1, 0),
+    facetedStar(0.095, 5, 0.30),
     new THREE.MeshStandardMaterial({
-      color: new THREE.Color("#f4d58d"),
-      emissive: new THREE.Color("#bae6fd"),
+      color: new THREE.Color("#ebf1fc"),
+      emissive: new THREE.Color("#8baddc"),
       emissiveIntensity: 0.45,
       metalness: 0.8,
       roughness: 0.15,
@@ -411,7 +392,7 @@ export function createBouquet() {
 
   const activeFlowers = [];
 
-  function addFlower(type) {
+  function addFlower(type, reducedMotion) {
     const idx = activeFlowers.length;
     const slot = getBouquetSlot(idx);
     const { flowerRoot, head } = createFlowerMesh(type);
@@ -423,29 +404,32 @@ export function createBouquet() {
 
     flowersGroup.add(flowerRoot);
 
+    if (idx === 0) gsap.to(wrapping.scale, {
+      x: 1, y: 1, z: 1, duration: reducedMotion ? 0 : 0.7, ease: "power2.out",
+    });
     gsap.to(flowerRoot.scale, {
       x: slot.scale,
       y: targetScaleY,
       z: slot.scale,
-      duration: 0.85,
-      ease: "back.out(1.5)",
+      duration: reducedMotion ? 0 : 0.77,
+      ease: "power2.out",
     });
 
     gsap.fromTo(
       head.scale,
-      { x: 0.15, y: 0.15, z: 0.15 },
+      { x: 0.22, y: 0.43, z: 0.22 },
       {
         x: 1,
         y: 1,
         z: 1,
-        duration: 0.95,
-        delay: 0.12,
-        ease: "elastic.out(1, 0.65)",
+        duration: reducedMotion ? 0 : 0.92,
+        delay: reducedMotion ? 0 : 0.18,
+        ease: "back.out(1.28)",
       }
     );
 
     activeFlowers.push({
-      flowerRoot,
+      flowerRoot, head,
       baseRotX: slot.tiltX,
       baseRotZ: slot.tiltZ,
       phase: idx * 0.95,
@@ -460,29 +444,27 @@ export function createBouquet() {
     silverCharm.visible = Boolean(unlocked);
   }
 
-  function finishAnimation() {
+  function finishAnimation(reducedMotion) {
     gsap.fromTo(
       ribbonGroup.scale,
       { x: 0.92, y: 0.92, z: 0.92 },
-      { x: 1.08, y: 1.08, z: 1.08, duration: 0.75, ease: "elastic.out(1, 0.55)" }
+      { x: 1.08, y: 1.08, z: 1.08, duration: reducedMotion ? 0 : 0.75, ease: "back.out(1.5)" }
     );
-    gsap.to(vaseGlow, { intensity: 2.3, duration: 0.8 });
+    gsap.to(vaseGlow, { intensity: 2.3, duration: reducedMotion ? 0 : 0.8 });
+  }
+
+  function stopAnimation() {
+    gsap.killTweensOf([ribbonGroup.scale, wrapping.scale, vaseGlow]);
+    for (const { flowerRoot, head } of activeFlowers) gsap.killTweensOf([flowerRoot.scale, head.scale]);
   }
 
   function clearFlowers() {
+    stopAnimation();
+    for (const { flowerRoot } of activeFlowers) disposeObjects(flowerRoot);
     activeFlowers.length = 0;
-    while (flowersGroup.children.length > 0) {
-      const child = flowersGroup.children[0];
-      flowersGroup.remove(child);
-      child.traverse((obj) => {
-        if (obj.geometry) obj.geometry.dispose();
-        if (obj.material) {
-          if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
-          else obj.material.dispose();
-        }
-      });
-    }
-    ribbonGroup.scale.set(1, 1, 1);
+    flowersGroup.clear();
+    wrapping.scale.setScalar(0.001);
+    ribbonGroup.scale.setScalar(1);
     vaseGlow.intensity = 1.2;
   }
 
@@ -504,6 +486,7 @@ export function createBouquet() {
     setCharmUnlocked,
     finishAnimation,
     clearFlowers,
+    stopAnimation,
     update,
   };
 }

@@ -45,7 +45,7 @@ export default function ArtStudioOverlay({ onContinue }) {
   const saveSnapshot = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
     const snapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
     historyRef.current.push(snapshot);
     if (historyRef.current.length > 16) historyRef.current.shift();
@@ -72,7 +72,7 @@ export default function ArtStudioOverlay({ onContinue }) {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
     fillSketchbookBase(ctx, canvas.width, canvas.height);
     historyRef.current = [];
     saveSnapshot();
@@ -107,7 +107,7 @@ export default function ArtStudioOverlay({ onContinue }) {
     if (!canvas) return;
     canvas.setPointerCapture?.(e.pointerId);
     const pt = getCanvasPoint(e);
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
 
     if (tool === "stamp") {
       ctx.save();
@@ -139,7 +139,7 @@ export default function ArtStudioOverlay({ onContinue }) {
   const handlePointerMove = (e) => {
     if (!isDrawingRef.current || tool === "stamp") return;
     const canvas = canvasRef.current;
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
     const pt = getCanvasPoint(e);
     const prev = lastPointRef.current || pt;
 
@@ -173,7 +173,7 @@ export default function ArtStudioOverlay({ onContinue }) {
   const handleClear = () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
     fillSketchbookBase(ctx, canvas.width, canvas.height);
     saveSnapshot();
   };

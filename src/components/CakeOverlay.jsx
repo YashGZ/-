@@ -1,31 +1,13 @@
 import { useEffect, useRef } from "react";
-import gsap from "gsap";
 import confetti from "canvas-confetti";
 import { Sparkles, ArrowRight } from "lucide-react";
 import { birthdayConfig } from "../config/birthdayConfig";
 import { audioEngine } from "../utils/audioEngine";
 
 export default function CakeOverlay({ wishMade, onMakeWish, onContinue }) {
-  const containerRef = useRef(null);
 
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        ".cake-animate",
-        { y: 18, opacity: 0 },
-        {
-          y: 0,
-          opacity: 1,
-          duration: 0.9,
-          stagger: 0.14,
-          ease: "power3.out",
-          delay: 0.2,
-        }
-      );
-    }, containerRef);
-
-    return () => ctx.revert();
-  }, []);
+  const confettiTimer = useRef(null);
+  useEffect(() => () => clearTimeout(confettiTimer.current), []);
 
   const handleWishClick = () => {
     if (wishMade) return;
@@ -52,7 +34,7 @@ export default function CakeOverlay({ wishMade, onMakeWish, onContinue }) {
         origin: { x: 0.9, y: 0.72 },
         colors,
       });
-      setTimeout(() => {
+      confettiTimer.current = setTimeout(() => {
         confetti({
           particleCount: 85,
           spread: 100,
@@ -65,7 +47,6 @@ export default function CakeOverlay({ wishMade, onMakeWish, onContinue }) {
 
   return (
     <section
-      ref={containerRef}
       className="scene-overlay cake-overlay"
       aria-label="16th Birthday Cake Celebration"
     >

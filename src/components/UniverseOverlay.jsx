@@ -47,12 +47,7 @@ export default function UniverseOverlay({ onJumpToScene, onContinue }) {
               >
                 <span
                   className="planet-orb"
-                  style={{
-                    background: `radial-gradient(circle at 32% 32%, #ffffff, ${planet.color})`,
-                    boxShadow: isSelected
-                      ? `0 0 24px ${planet.color}`
-                      : `0 0 12px ${planet.color}66`,
-                  }}
+                  style={{ "--planet-color": planet.color }}
                 >
                   {planet.icon}
                 </span>

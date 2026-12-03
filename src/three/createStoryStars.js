@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import gsap from "gsap";
+import { facetedStar } from "./scenicMaterials";
 import { createGlowTexture } from "./createMaterialsAndGeometries";
 
 /**
@@ -14,8 +15,8 @@ export function createStoryStars() {
   const makeStar = (colorHex) => {
     const g = new THREE.Group();
     const core = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.16, 1),
-      new THREE.MeshBasicMaterial({ color: "#ffffff" })
+      facetedStar(0.20, 4, 0.42),
+      new THREE.MeshStandardMaterial({ color: "#fff6e2", metalness: 0.55, roughness: 0.30, emissive: colorHex, emissiveIntensity: 0.47 })
     );
     g.add(core);
 
@@ -45,8 +46,10 @@ export function createStoryStars() {
   root.add(starGold.g);
 
   let isMerged = false;
+  let convergence;
 
-  function playConvergence(onMeet) {
+  function playConvergence(onMeet, reducedMotion) {
+    stopConvergence();
     isMerged = false;
     gsap.killTweensOf(starPink.g.position);
     gsap.killTweensOf(starGold.g.position);
@@ -54,12 +57,12 @@ export function createStoryStars() {
     starPink.g.position.set(-3.4, 0.7, -1.6);
     starGold.g.position.set(3.4, 0.7, -1.6);
 
-    const tl = gsap.timeline();
+    const tl = convergence = gsap.timeline();
     tl.to(starPink.g.position, {
       x: -0.22,
       y: 1.42,
       z: -0.9,
-      duration: 2.1,
+      duration: reducedMotion ? 0 : 2.1,
       ease: "power2.inOut",
     })
       .to(
@@ -68,7 +71,7 @@ export function createStoryStars() {
           x: 0.22,
           y: 1.42,
           z: -0.9,
-          duration: 2.1,
+          duration: reducedMotion ? 0 : 2.1,
           ease: "power2.inOut",
         },
         "<"
@@ -99,14 +102,14 @@ export function createStoryStars() {
     }
   }
 
-  function dispose() {
-    glowTex.dispose();
+  function stopConvergence() {
+    convergence?.kill();
   }
 
   return {
     root,
     playConvergence,
     update,
-    dispose,
+    stopConvergence,
   };
 }

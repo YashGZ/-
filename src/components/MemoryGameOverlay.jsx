@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import confetti from "canvas-confetti";
 import { ArrowRight, RotateCcw } from "lucide-react";
 import { birthdayConfig } from "../config/birthdayConfig";
@@ -25,6 +25,8 @@ export default function MemoryGameOverlay({ onContinue }) {
   const [matchedIds, setMatchedIds] = useState([]);
   const [moves, setMoves] = useState(0);
   const [isLocked, setIsLocked] = useState(false);
+  const flipTimer = useRef(null);
+  useEffect(() => () => clearTimeout(flipTimer.current), []);
 
   const won = matchedIds.length === memoryGame.pairs.length;
 
@@ -32,6 +34,7 @@ export default function MemoryGameOverlay({ onContinue }) {
     if (won) {
       audioEngine.playSuccessFanfare();
       confetti({
+        disableForReducedMotion: true,
         particleCount: 75,
         spread: 85,
         origin: { x: 0.5, y: 0.55 },
@@ -61,7 +64,7 @@ export default function MemoryGameOverlay({ onContinue }) {
         audioEngine.playButterflyCatch(matchedIds.length + 1);
       } else {
         setIsLocked(true);
-        setTimeout(() => {
+        flipTimer.current = setTimeout(() => {
           setFlippedIndices([]);
           setIsLocked(false);
         }, 720);
@@ -70,6 +73,7 @@ export default function MemoryGameOverlay({ onContinue }) {
   };
 
   const handleRestart = () => {
+    clearTimeout(flipTimer.current);
     setCards(createShuffledDeck(memoryGame.pairs));
     setFlippedIndices([]);
     setMatchedIds([]);

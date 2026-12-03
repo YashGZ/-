@@ -1,39 +1,20 @@
-import { useEffect, useRef } from "react";
-import gsap from "gsap";
-import { Gift } from "lucide-react";
+import { ArrowUpRight, Gift, Sparkles } from "lucide-react";
 import { birthdayConfig } from "../config/birthdayConfig";
 
 export default function IntroOverlay({ onOpenGift, isOpening }) {
-  const containerRef = useRef(null);
-
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        ".intro-animate",
-        { y: 22, opacity: 0 },
-        {
-          y: 0,
-          opacity: 1,
-          duration: 1.0,
-          stagger: 0.18,
-          ease: "power3.out",
-          delay: 0.15,
-        }
-      );
-    }, containerRef);
-
-    return () => ctx.revert();
-  }, []);
+  const [title, ending] = birthdayConfig.intro.eyebrow.split(/(?=incredibly special)/);
 
   return (
     <section
-      ref={containerRef}
       className={`scene-overlay intro-overlay ${isOpening ? "is-exiting" : ""}`}
       aria-label="Birthday Gift Introduction"
     >
       <div className="intro-header intro-animate">
-        <span className="eyebrow-tag">For {birthdayConfig.recipient.name}</span>
-        <h1 className="intro-title">{birthdayConfig.intro.eyebrow}</h1>
+        <span className="eyebrow-tag intro-dedication"><Sparkles size={14} /> For {birthdayConfig.recipient.name}</span>
+        <h1 className="intro-title">
+          {title}
+          {ending && <em>{ending}</em>}
+        </h1>
         <p className="intro-subnote">{birthdayConfig.intro.subNote}</p>
       </div>
 
@@ -50,6 +31,7 @@ export default function IntroOverlay({ onOpenGift, isOpening }) {
         >
           <Gift size={18} />
           <span>{birthdayConfig.intro.buttonText}</span>
+          <ArrowUpRight size={16} className="intro-button-arrow" />
         </button>
       </div>
     </section>

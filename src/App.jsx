@@ -31,7 +31,10 @@ export default function App() {
   const [wishMade, setWishMade] = useState(false);
   const [bouquetAction, setBouquetAction] = useState(null);
   const [bouquetFinished, setBouquetFinished] = useState(false);
+  const [bouquetFlowerCount, setBouquetFlowerCount] = useState(0);
+  const [bouquetStarted, setBouquetStarted] = useState(false);
   const [bouquetCharmUnlocked, setBouquetCharmUnlocked] = useState(false);
+  const [gardenBloom, setGardenBloom] = useState(null);
   const [collectedRobloxStars, setCollectedRobloxStars] = useState([]);
   const [secretsCount, setSecretsCount] = useState(0);
   const [chaosBurstTrigger, setChaosBurstTrigger] = useState(0);
@@ -39,6 +42,7 @@ export default function App() {
   const [isMuted, setIsMuted] = useState(false);
   const [replayKey, setReplayKey] = useState(0);
   const openingTimerRef = useRef(null);
+  const openingConfettiRef = useRef(null);
   const actionCounterRef = useRef(0);
 
   useEffect(() => {
@@ -47,11 +51,14 @@ export default function App() {
 
   useEffect(() => {
     return () => {
-      if (openingTimerRef.current) clearTimeout(openingTimerRef.current);
+      clearTimeout(openingTimerRef.current);
+      clearTimeout(openingConfettiRef.current);
     };
   }, []);
 
   const navigateTo = useCallback((nextScene) => {
+    clearTimeout(openingTimerRef.current);
+    clearTimeout(openingConfettiRef.current);
     setScene(nextScene);
     setVisitedScenes((prev) =>
       prev.includes(nextScene) ? prev : [...prev, nextScene]
@@ -75,11 +82,12 @@ export default function App() {
     )?.matches;
 
     if (!reducedMotion) {
-      setTimeout(() => {
+      openingConfettiRef.current = setTimeout(() => {
+        const centered = window.innerWidth < 760 || window.innerWidth <= window.innerHeight;
         confetti({
           particleCount: 60,
           spread: 80,
-          origin: { x: 0.5, y: 0.52 },
+          origin: { x: centered ? 0.5 : 0.67, y: 0.45 },
           colors: ["#bae6fd", "#ffffff", "#60a5fa", "#f4d58d"],
         });
       }, 420);
@@ -92,6 +100,8 @@ export default function App() {
 
   const handleBouquetAction = useCallback((action) => {
     actionCounterRef.current += 1;
+    if (action.type === "add") setBouquetFlowerCount((count) => count + 1);
+    if (action.type === "reset") setBouquetFlowerCount(0);
     setBouquetAction({
       id: actionCounterRef.current,
       ...action,
@@ -110,22 +120,24 @@ export default function App() {
   }, []);
 
   const handleReplay = useCallback(() => {
-    if (openingTimerRef.current) clearTimeout(openingTimerRef.current);
     setWishMade(false);
     setBouquetFinished(false);
+    setBouquetFlowerCount(0);
+    setBouquetStarted(false);
     setBouquetAction(null);
     setCollectedRobloxStars([]);
     setReplayKey((k) => k + 1);
     navigateTo("intro");
   }, [navigateTo]);
 
+  const chapterIndex = Math.max(0, birthdayConfig.chapters.findIndex((chapter) => chapter.id === scene));
+
   return (
     <main className={`app-shell scene-${scene}`}>
       {/* Dreamy Blue & White Sky Backdrops */}
       <div className="ambient-backdrop" aria-hidden="true">
-        <div className="aurora aurora-pink" />
-        <div className="aurora aurora-lavender" />
-        <div className="aurora aurora-gold" />
+        <div className="world-panorama" />
+        <div className="world-light" />
       </div>
 
       {/* Persistent Interactive 3D World */}
@@ -135,6 +147,7 @@ export default function App() {
         bouquetAction={bouquetAction}
         bouquetFinished={bouquetFinished}
         bouquetCharmUnlocked={bouquetCharmUnlocked}
+        gardenBloom={gardenBloom}
         onGiftClick={handleOpenGift}
         onButterflyTap={handleDiscoverSecret}
         onRobloxStarCollect={handleRobloxStarCollect}
@@ -165,6 +178,13 @@ export default function App() {
         visitedScenes={visitedScenes}
         onSelectScene={navigateTo}
       />
+
+      <div className="world-frame" aria-hidden="true" />
+      <div className="chapter-progress" aria-hidden="true">
+        <span>{String(chapterIndex + 1).padStart(2, "0")}</span>
+        <span className="chapter-progress-track" style={{ "--chapter": (chapterIndex + 1) / birthdayConfig.chapters.length }} />
+        <span>{birthdayConfig.chapters.length}</span>
+      </div>
 
       {/* 16 Interactive Chapters */}
       {(scene === "intro" || scene === "opening") && (
@@ -218,6 +238,7 @@ export default function App() {
       {scene === "garden" && (
         <HyacinthGardenOverlay
           charmUnlocked={bouquetCharmUnlocked}
+          onBloom={(id) => setGardenBloom({ id })}
           onUnlockCharm={() => setBouquetCharmUnlocked(true)}
           onContinue={() => navigateTo("bouquet")}
         />
@@ -226,6 +247,9 @@ export default function App() {
       {scene === "bouquet" && (
         <BouquetOverlay
           onBouquetAction={handleBouquetAction}
+          flowerCount={bouquetFlowerCount}
+          hasStarted={bouquetStarted}
+          onStart={() => setBouquetStarted(true)}
           bouquetFinished={bouquetFinished}
           charmUnlocked={bouquetCharmUnlocked}
           onSetFinished={setBouquetFinished}

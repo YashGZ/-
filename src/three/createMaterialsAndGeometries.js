@@ -74,22 +74,6 @@ export function createPetalGeometry() {
 }
 
 /**
- * Creates a butterfly wing shape (right wing, mirror for left).
- */
-export function createButterflyWingGeometry() {
-  const shape = new THREE.Shape();
-  shape.moveTo(0, 0);
-  shape.bezierCurveTo(0.18, 0.35, 0.48, 0.38, 0.44, 0.12);
-  shape.bezierCurveTo(0.4, -0.02, 0.22, -0.06, 0.16, -0.08);
-  shape.bezierCurveTo(0.3, -0.14, 0.32, -0.34, 0.12, -0.34);
-  shape.bezierCurveTo(0.03, -0.34, 0.01, -0.16, 0, -0.04);
-
-  const geom = new THREE.ShapeGeometry(shape, 10);
-  geom.computeVertexNormals();
-  return geom;
-}
-
-/**
  * Detects an appropriate visual quality tier based on device & accessibility settings.
  */
 export function detectQualityTier() {

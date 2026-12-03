@@ -5,6 +5,7 @@ import { audioEngine } from "../utils/audioEngine";
 
 export default function HyacinthGardenOverlay({
   charmUnlocked,
+  onBloom,
   onUnlockCharm,
   onContinue,
 }) {
@@ -14,6 +15,7 @@ export default function HyacinthGardenOverlay({
 
   const handleBloomTap = (bloom) => {
     setActiveBloom(bloom);
+    onBloom(bloom.id);
     audioEngine.playFlowerBloom(bloom.id);
 
     if (!discovered.includes(bloom.id)) {
@@ -70,11 +72,16 @@ export default function HyacinthGardenOverlay({
                   className={`hyacinth-stem-btn type-${bloom.type} ${
                     isFound ? "is-bloomed" : ""
                   } ${isSelected ? "is-selected" : ""}`}
+                  aria-pressed={isFound}
                   onClick={() => handleBloomTap(bloom)}
                 >
-                  <span className="hyacinth-spike" aria-hidden="true">
-                    {bloom.type === "blue" ? "🪻" : "🤍"}
-                  </span>
+                  <img
+                    className="hyacinth-spike"
+                    src={import.meta.env.BASE_URL + "visuals/hyacinth-" + (bloom.type === "blue" ? "blue" : "pearl") + ".webp"}
+                    alt=""
+                    width="192"
+                    height="288"
+                  />
                   <span className="hyacinth-label">{bloom.title}</span>
                 </button>
               );

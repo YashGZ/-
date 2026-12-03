@@ -1,34 +1,11 @@
-import { useEffect, useRef } from "react";
-import gsap from "gsap";
 import { RotateCcw, Heart, Map } from "lucide-react";
 import { birthdayConfig } from "../config/birthdayConfig";
 
 export default function FinaleOverlay({ onReplay, onOpenChapters }) {
-  const containerRef = useRef(null);
   const { finale } = birthdayConfig;
-
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        ".finale-animate",
-        { y: 24, opacity: 0 },
-        {
-          y: 0,
-          opacity: 1,
-          duration: 1.05,
-          stagger: 0.3,
-          ease: "power3.out",
-          delay: 0.25,
-        }
-      );
-    }, containerRef);
-
-    return () => ctx.revert();
-  }, []);
 
   return (
     <section
-      ref={containerRef}
       className="scene-overlay finale-overlay"
       aria-label="Grand Finale Birthday Message"
     >

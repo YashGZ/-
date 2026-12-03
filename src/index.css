@@ -98,39 +98,6 @@ body,
   z-index: 0;
 }
 
-.aurora {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(88px);
-  opacity: 0.36;
-  transition: opacity 1.5s ease, transform 2s ease;
-}
-
-.aurora-pink {
-  width: min(65vw, 540px);
-  height: min(65vw, 540px);
-  top: -12%;
-  left: -8%;
-  background: radial-gradient(circle, rgba(147, 197, 253, 0.5), transparent 70%);
-}
-
-.aurora-lavender {
-  width: min(70vw, 580px);
-  height: min(70vw, 580px);
-  bottom: -15%;
-  right: -10%;
-  background: radial-gradient(circle, rgba(224, 242, 254, 0.35), transparent 70%);
-}
-
-.aurora-gold {
-  width: min(46vw, 380px);
-  height: min(46vw, 380px);
-  top: 38%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  background: radial-gradient(circle, rgba(221, 214, 254, 0.16), transparent 70%);
-}
-
 /* ==========================================================================
    3D CANVAS STAGE
    ========================================================================== */
@@ -339,44 +306,14 @@ body,
   padding: 0;
   cursor: pointer;
   filter: drop-shadow(0 4px 14px rgba(125, 211, 252, 0.6));
+}
+
+.guide-butterfly-btn .butterfly-art {
   animation: guideFloat 3.4s ease-in-out infinite;
 }
 
-.guide-butterfly-btn.is-fluttering {
+.guide-butterfly-btn.is-fluttering .butterfly-art {
   animation: guideFlutterSpin 0.7s ease-out;
-}
-
-.guide-butterfly-svg {
-  width: 100%;
-  height: 100%;
-}
-
-.guide-butterfly-svg .wing-left {
-  transform-origin: 31px 32px;
-  animation: flapLeft 0.45s ease-in-out infinite alternate;
-}
-
-.guide-butterfly-svg .wing-right {
-  transform-origin: 33px 32px;
-  animation: flapRight 0.45s ease-in-out infinite alternate;
-}
-
-@keyframes flapLeft {
-  from {
-    transform: scaleX(1);
-  }
-  to {
-    transform: scaleX(0.45);
-  }
-}
-
-@keyframes flapRight {
-  from {
-    transform: scaleX(1);
-  }
-  to {
-    transform: scaleX(0.45);
-  }
 }
 
 @keyframes guideFloat {
@@ -2594,10 +2531,7 @@ body,
 
 @media (prefers-reduced-motion: reduce) {
   .mini-heart,
-  .aurora,
-  .guide-butterfly-btn,
-  .guide-butterfly-svg .wing-left,
-  .guide-butterfly-svg .wing-right,
+  .guide-butterfly-btn .butterfly-art,
   .hyacinth-spike,
   .firefly {
     animation: none !important;

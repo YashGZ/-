@@ -1,5 +1,3 @@
-import { useEffect, useRef, useState } from "react";
-import gsap from "gsap";
 import confetti from "canvas-confetti";
 import { ArrowRight, RotateCcw, Sparkles } from "lucide-react";
 import { birthdayConfig } from "../config/birthdayConfig";
@@ -8,58 +6,23 @@ import { audioEngine } from "../utils/audioEngine";
 export default function BouquetOverlay({
   onBouquetAction,
   bouquetFinished,
+  flowerCount,
+  hasStarted,
+  onStart,
   charmUnlocked,
   onSetFinished,
   onContinue,
 }) {
   const { bouquet } = birthdayConfig;
-  const [hasStarted, setHasStarted] = useState(false);
-  const [flowerCount, setFlowerCount] = useState(0);
-  const containerRef = useRef(null);
-
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        ".bouquet-enter",
-        { y: 18, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.85, stagger: 0.14, ease: "power3.out" }
-      );
-    }, containerRef);
-
-    return () => ctx.revert();
-  }, []);
-
-  useEffect(() => {
-    if (!bouquetFinished) return;
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        ".bouquet-reveal-msg",
-        { y: 20, opacity: 0 },
-        {
-          y: 0,
-          opacity: 1,
-          duration: 0.9,
-          stagger: 0.22,
-          ease: "power3.out",
-          delay: 0.15,
-        }
-      );
-    }, containerRef);
-
-    return () => ctx.revert();
-  }, [bouquetFinished]);
 
   const handleStartBuilder = () => {
-    setHasStarted(true);
+    onStart();
     audioEngine.playFlowerBloom(0);
   };
 
   const handleAddFlower = (flowerId) => {
     if (bouquetFinished || flowerCount >= bouquet.maxFlowers) return;
-    if (!hasStarted) setHasStarted(true);
-
     const nextCount = flowerCount + 1;
-    setFlowerCount(nextCount);
     audioEngine.playFlowerBloom(nextCount);
     onBouquetAction({ type: "add", flowerType: flowerId });
   };
@@ -85,8 +48,6 @@ export default function BouquetOverlay({
   };
 
   const handleReplayBouquet = () => {
-    setFlowerCount(0);
-    setHasStarted(true);
     onSetFinished(false);
     onBouquetAction({ type: "reset" });
     audioEngine.playCardTurn();
@@ -94,7 +55,6 @@ export default function BouquetOverlay({
 
   return (
     <section
-      ref={containerRef}
       className="scene-overlay bouquet-overlay"
       aria-label="Interactive 3D Flower Bouquet"
     >

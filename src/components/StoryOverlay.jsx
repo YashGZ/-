@@ -1,56 +1,17 @@
-import { useEffect, useRef } from "react";
-import gsap from "gsap";
+import { useEffect } from "react";
 import { ArrowDown, ArrowRight, Heart, Sparkles } from "lucide-react";
 import { birthdayConfig } from "../config/birthdayConfig";
 import { audioEngine } from "../utils/audioEngine";
 
 export default function StoryOverlay({ onContinue }) {
-  const containerRef = useRef(null);
   const { story } = birthdayConfig;
 
   useEffect(() => {
     audioEngine.playStoryChime();
-
-    const ctx = gsap.context(() => {
-      const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
-
-      tl.fromTo(
-        ".story-fade",
-        { y: 18, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.85, stagger: 0.14, delay: 0.12 }
-      )
-        .fromTo(
-          ".story-connector-line",
-          { scaleY: 0 },
-          { scaleY: 1, duration: 1.0, ease: "power2.inOut" },
-          "-=0.45"
-        )
-        .fromTo(
-          ".story-star-left",
-          { x: -64, opacity: 0 },
-          { x: 0, opacity: 1, duration: 1.15 },
-          "-=0.9"
-        )
-        .fromTo(
-          ".story-star-right",
-          { x: 64, opacity: 0 },
-          { x: 0, opacity: 1, duration: 1.15 },
-          "<"
-        )
-        .fromTo(
-          ".story-heart-node",
-          { scale: 0.3, opacity: 0 },
-          { scale: 1, opacity: 1, duration: 0.7, ease: "back.out(1.7)" },
-          "-=0.25"
-        );
-    }, containerRef);
-
-    return () => ctx.revert();
   }, []);
 
   return (
     <section
-      ref={containerRef}
       className="scene-overlay story-overlay"
       aria-label="Our First Birthday Together — 27 April to 5 December"
     >
